@@ -96,7 +96,7 @@ export default function Footer() {
                             {[
                                 { name: "Contact Us", href: "/contact" },
                                 { name: "Become a Vendor", href: "/become-vendor" },
-                                { name: "My Orders", href: "/my-orders" },
+                                { name: "FAQ", href: "/faq" },
                                 { name: "Privacy Policy", href: "/privacy-policy" },
                                 { name: "Terms & Conditions", href: "/terms" },
                             ].map((item) => (
