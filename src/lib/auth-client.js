@@ -5,4 +5,4 @@ export const authClient = createAuthClient({
     baseURL: process.env.LOCAL_URL,
 });
 
-export const { signIn, signUp, useSession } = authClient;
+export const { signIn, signUp, useSession, signOut } = authClient;

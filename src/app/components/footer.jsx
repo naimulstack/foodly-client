@@ -15,6 +15,7 @@ import {
     FaYoutube,
 } from "react-icons/fa6";
 import Logo from "../Images/foodly_logo.png"
+import CopyrightYear from "./copyrightYear";
 
 
 export default function Footer() {
@@ -166,7 +167,7 @@ export default function Footer() {
                 <div className="mt-12 border-t border-white/10 pt-7">
                     <div className="flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
                         <p className="text-sm text-gray-400">
-                            © {new Date().getFullYear()} Foodly. All rights reserved.
+                            © <CopyrightYear /> Foodly. All rights reserved.
                         </p>
 
                         <p className="text-sm font-medium text-gray-400">

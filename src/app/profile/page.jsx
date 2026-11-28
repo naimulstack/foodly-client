@@ -2,7 +2,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import {
     User,
     Mail,
@@ -14,18 +13,18 @@ import {
     Pencil,
     Save,
     X,
-    ArrowLeft,
     ShieldCheck,
-    ShoppingBag,
-    Heart,
+    UserRound,
+    LoaderCircle,
+    MapPinned,
 } from "lucide-react";
-import { Button, Input, Label } from "@heroui/react";
-import { toast } from "react-hot-toast";
+
 import { useSession } from "../../lib/auth-client";
+import { toast } from "react-hot-toast";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 const initialProfile = {
-    name: "",
-    email: "",
     phone: "",
     gender: "Male",
     dateOfBirth: "",
@@ -40,53 +39,77 @@ const initialProfile = {
 export default function ProfilePage() {
     const { data: session, isPending } = useSession();
 
+    const user = session?.user;
+    const userId = user?.id;
+
     const [profile, setProfile] = useState(initialProfile);
     const [savedProfile, setSavedProfile] = useState(initialProfile);
-    const [editMode, setEditMode] = useState(false);
+
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [editMode, setEditMode] = useState(false);
 
-    const email = session?.user?.email;
-
+    // Load Profile
     useEffect(() => {
         if (isPending) return;
 
-        if (!email) {
+        if (!userId) {
             setLoading(false);
             return;
         }
 
+        let isMounted = true;
+
         const fetchProfile = async () => {
-            const response = await fetch(
-                `${process.env.NEXT_PUBLIC_API_URL}/user-profile/${encodeURIComponent(email)}`
-            );
+            try {
+                const response = await fetch(
+                    `${API_URL}/user-profile/${encodeURIComponent(userId)}`
+                );
 
-            const data = await response.json();
+                if (!response.ok) {
+                    throw new Error("Failed to load profile");
+                }
 
-            const userProfile = {
-                ...initialProfile,
-                name: session.user.name || "",
-                email,
-                image: session.user.image || "",
-                ...data,
-                email,
-            };
+                const data = await response.json();
 
-            setProfile(userProfile);
-            setSavedProfile(userProfile);
-            setLoading(false);
+                const userProfile = {
+                    ...initialProfile,
+                    ...(data || {}),
+                    image: data?.image || user?.image || "",
+                };
+
+                if (isMounted) {
+                    setProfile(userProfile);
+                    setSavedProfile(userProfile);
+                }
+            } catch (error) {
+                console.error("Profile loading error:", error);
+                toast.error("Could not load profile");
+            } finally {
+                if (isMounted) {
+                    setLoading(false);
+                }
+            }
         };
 
         fetchProfile();
-    }, [email, isPending, session]);
 
+        return () => {
+            isMounted = false;
+        };
+    }, [userId, isPending, user?.image]);
+
+    // Handle Input
     const handleChange = (e) => {
-        setProfile({
-            ...profile,
-            [e.target.name]: e.target.value,
-        });
+        const { name, value } = e.target;
+
+        setProfile((prev) => ({
+            ...prev,
+            [name]: value,
+        }));
     };
 
+    // Handle Profile Image
     const handleImageChange = (e) => {
         const file = e.target.files[0];
 
@@ -94,124 +117,130 @@ export default function ProfilePage() {
 
         if (file.size > 2 * 1024 * 1024) {
             toast.error("Image size must be less than 2MB");
+            e.target.value = "";
+            return;
+        }
+
+        if (!file.type.startsWith("image/")) {
+            toast.error("Please select a valid image");
+            e.target.value = "";
             return;
         }
 
         const reader = new FileReader();
 
-        reader.onloadend = () => {
-            setProfile({
-                ...profile,
+        reader.onload = () => {
+            setProfile((prev) => ({
+                ...prev,
                 image: reader.result,
-            });
+            }));
         };
 
         reader.readAsDataURL(file);
     };
 
+    // Remove Profile Image
+    const handleRemoveImage = () => {
+        setProfile((prev) => ({
+            ...prev,
+            image: "",
+        }));
+    };
+
+    // Save Profile
     const handleSave = async () => {
+        if (!userId) {
+            toast.error("Please login first");
+            return;
+        }
+
         setSaving(true);
 
-        const response = await fetch(
-            `${process.env.NEXT_PUBLIC_API_URL}/user-profile`,
-            {
+        try {
+            const response = await fetch(`${API_URL}/user-profile`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
                 },
-                body: JSON.stringify(profile),
+                body: JSON.stringify({
+                    ...profile,
+                    userId,
+                }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                toast.error(data.message || "Profile update failed");
+                return;
             }
-        );
 
-        const data = await response.json();
-
-        if (data.success) {
-            setSavedProfile(profile);
+            setSavedProfile({ ...profile });
             setEditMode(false);
-            toast.success("Profile updated successfully!");
-        } else {
-            toast.error("Failed to update profile");
-        }
 
-        setSaving(false);
+            toast.success("Profile updated successfully!");
+        } catch (error) {
+            console.error("Profile save error:", error);
+            toast.error("Something went wrong!");
+        } finally {
+            setSaving(false);
+        }
     };
 
+    // Cancel Editing
     const handleCancel = () => {
-        setProfile(savedProfile);
+        setProfile({ ...savedProfile });
         setEditMode(false);
     };
 
-    const fields = [
-        {
-            label: "Full Name",
-            name: "name",
-            icon: User,
-            placeholder: "Enter your full name",
-        },
-        {
-            label: "Email Address",
-            name: "email",
-            icon: Mail,
-            placeholder: "Enter your email",
-            type: "email",
-        },
-        {
-            label: "Phone Number",
-            name: "phone",
-            icon: Phone,
-            placeholder: "01XXXXXXXXX",
-        },
-        {
-            label: "Date of Birth",
-            name: "dateOfBirth",
-            icon: CalendarDays,
-            type: "date",
-        },
-    ];
-
     if (isPending || loading) {
         return (
-            <main className="flex min-h-screen items-center justify-center bg-[#F8FAFC]">
-                <p className="font-semibold text-gray-500">Loading profile...</p>
-            </main>
+            <div className="flex min-h-[70vh] items-center justify-center">
+                <div className="flex flex-col items-center gap-3">
+                    <LoaderCircle className="h-9 w-9 animate-spin text-[#16A34A]" />
+                    <p className="text-sm font-medium text-gray-500">
+                        Loading your profile...
+                    </p>
+                </div>
+            </div>
         );
     }
 
-    if (!email) {
+    if (!user) {
         return (
-            <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F8FAFC]">
-                <User size={45} className="text-[#FF6B00]" />
-                <h2 className="text-xl font-bold text-gray-800">
-                    Please login to view your profile
-                </h2>
-                <Link
-                    href="/login"
-                    className="rounded-xl bg-[#FF6B00] px-6 py-3 font-semibold text-white"
-                >
-                    Login Now
-                </Link>
-            </main>
+            <div className="flex min-h-[70vh] items-center justify-center px-4">
+                <div className="text-center">
+                    <UserRound className="mx-auto mb-4 h-14 w-14 text-gray-300" />
+                    <h2 className="text-2xl font-bold text-gray-800">
+                        Please Login
+                    </h2>
+                    <p className="mt-2 text-gray-500">
+                        Login to view and manage your profile.
+                    </p>
+                    <a
+                        href="/login"
+                        className="mt-6 inline-block rounded-xl bg-[#16A34A] px-6 py-3 font-semibold text-white transition hover:bg-green-700"
+                    >
+                        Login Now
+                    </a>
+                </div>
+            </div>
         );
     }
+
+    const profileImage = profile.image || user.image;
 
     return (
         <main className="min-h-screen bg-[#F8FAFC] px-4 py-10 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-6xl">
 
-                <Link
-                    href="/"
-                    className="mb-7 inline-flex items-center gap-2 text-sm font-semibold text-gray-500 transition hover:text-[#FF6B00]"
-                >
-                    <ArrowLeft size={18} />
-                    Back to Home
-                </Link>
-
+                {/* Page Heading */}
                 <div className="mb-8">
-                    <p className="font-bold tracking-widest text-[#FF6B00]">
+                    <p className="mb-2 text-sm font-semibold text-[#16A34A]">
                         MY ACCOUNT
                     </p>
 
-                    <h1 className="mt-2 text-3xl font-extrabold text-[#1F2937] sm:text-4xl">
+                    <h1 className="text-3xl font-extrabold text-[#1F2937] sm:text-4xl">
                         My Profile
                     </h1>
 
@@ -220,217 +249,358 @@ export default function ProfilePage() {
                     </p>
                 </div>
 
-                <div className="grid gap-7 lg:grid-cols-[320px_1fr]">
+                <div className="grid grid-cols-1 gap-7 lg:grid-cols-3">
 
                     {/* Profile Sidebar */}
-                    <aside className="h-fit overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+                    <aside className="h-fit rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
 
-                        <div className="h-28 bg-gradient-to-r from-[#FF6B00] to-[#16A34A]" />
+                        <div className="flex flex-col items-center text-center">
 
-                        <div className="px-6 pb-6">
-                            <div className="-mt-14 flex flex-col items-center">
-
-                                <div className="relative">
-                                    <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-orange-50">
-                                        {profile.image ? (
-                                            <img
-                                                src={profile.image}
-                                                alt="Profile"
-                                                className="h-full w-full object-cover"
-                                            />
-                                        ) : (
-                                            <User size={48} className="text-[#FF6B00]" />
-                                        )}
-                                    </div>
-
-                                    {editMode && (
-                                        <label className="absolute bottom-1 right-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-[#FF6B00] text-white shadow-md">
-                                            <Camera size={17} />
-
-                                            <input
-                                                type="file"
-                                                accept="image/*"
-                                                onChange={handleImageChange}
-                                                className="hidden"
-                                            />
-                                        </label>
+                            {/* Profile Image */}
+                            <div className="relative">
+                                <div className="flex h-32 w-32 items-center justify-center overflow-hidden rounded-full border-4 border-green-50 bg-gray-100">
+                                    {profileImage ? (
+                                        <img
+                                            src={profileImage}
+                                            alt="Profile"
+                                            className="h-full w-full object-cover"
+                                        />
+                                    ) : (
+                                        <UserRound className="h-16 w-16 text-gray-400" />
                                     )}
                                 </div>
 
-                                <h2 className="mt-4 text-xl font-extrabold text-[#1F2937]">
-                                    {profile.name}
-                                </h2>
-
-                                <p className="mt-1 text-sm text-gray-500">
-                                    {profile.email}
-                                </p>
-
-                                <span className="mt-3 flex items-center gap-1 rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
-                                    <ShieldCheck size={14} />
-                                    Foodly Member
-                                </span>
+                                {editMode && (
+                                    <label
+                                        htmlFor="profileImage"
+                                        className="absolute bottom-1 right-1 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#16A34A] text-white shadow-md transition hover:bg-green-700"
+                                    >
+                                        <Camera size={18} />
+                                        <input
+                                            id="profileImage"
+                                            type="file"
+                                            accept="image/*"
+                                            onChange={handleImageChange}
+                                            className="hidden"
+                                        />
+                                    </label>
+                                )}
                             </div>
 
-                            <div className="my-6 h-px bg-gray-100" />
+                            <h2 className="mt-5 text-xl font-bold text-[#1F2937]">
+                                {user.name || "Foodly User"}
+                            </h2>
 
-                            <div className="space-y-4">
-                                <div className="flex items-center gap-3 text-sm text-gray-600">
-                                    <ShoppingBag size={18} className="text-[#FF6B00]" />
-                                    My Orders
-                                </div>
+                            <p className="mt-1 break-all text-sm text-gray-500">
+                                {user.email}
+                            </p>
 
-                                <div className="flex items-center gap-3 text-sm text-gray-600">
-                                    <Heart size={18} className="text-[#FF6B00]" />
-                                    Favorite Foods
-                                </div>
+                            {editMode && profile.image && (
+                                <button
+                                    type="button"
+                                    onClick={handleRemoveImage}
+                                    className="mt-3 text-sm font-medium text-red-500 hover:text-red-600"
+                                >
+                                    Remove Photo
+                                </button>
+                            )}
 
-                                <div className="flex items-center gap-3 text-sm text-gray-600">
-                                    <MapPin size={18} className="text-[#FF6B00]" />
-                                    Delivery Address
-                                </div>
+                            <div className="mt-5 flex items-center gap-2 rounded-full bg-green-50 px-4 py-2 text-sm font-medium text-green-700">
+                                <ShieldCheck size={17} />
+                                Verified Account
+                            </div>
+                        </div>
+
+                        <div className="my-6 border-t border-gray-100" />
+
+                        <div className="space-y-4">
+                            <div className="flex items-center gap-3 text-sm text-gray-600">
+                                <User size={18} className="text-[#16A34A]" />
+                                Customer Account
+                            </div>
+
+                            <div className="flex items-center gap-3 text-sm text-gray-600">
+                                <Mail size={18} className="text-[#16A34A]" />
+                                {user.emailVerified
+                                    ? "Email Verified"
+                                    : "Email Not Verified"}
+                            </div>
+
+                            <div className="flex items-center gap-3 text-sm text-gray-600">
+                                <CalendarDays size={18} className="text-[#16A34A]" />
+                                Member Since{" "}
+                                {user.createdAt
+                                    ? new Date(user.createdAt).toLocaleDateString()
+                                    : "Recently"}
                             </div>
                         </div>
                     </aside>
 
-                    {/* Profile Details */}
-                    <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-8">
+                    {/* Profile Information */}
+                    <section className="space-y-7 lg:col-span-2">
 
-                        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 pb-6">
-                            <div>
-                                <h2 className="text-xl font-extrabold text-[#1F2937]">
-                                    Personal Information
-                                </h2>
+                        {/* Personal Information */}
+                        <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
 
-                                <p className="mt-1 text-sm text-gray-500">
-                                    Update your account details.
-                                </p>
+                            <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+                                <div>
+                                    <h2 className="text-xl font-bold text-[#1F2937]">
+                                        Personal Information
+                                    </h2>
+                                    <p className="mt-1 text-sm text-gray-500">
+                                        Your basic personal details.
+                                    </p>
+                                </div>
+
+                                {!editMode && (
+                                    <button
+                                        onClick={() => setEditMode(true)}
+                                        className="flex items-center gap-2 rounded-xl bg-green-50 px-4 py-2.5 text-sm font-semibold text-[#16A34A] transition hover:bg-green-100"
+                                    >
+                                        <Pencil size={16} />
+                                        Edit Profile
+                                    </button>
+                                )}
                             </div>
 
-                            {!editMode && (
-                                <Button
-                                    onPress={() => setEditMode(true)}
-                                    className="flex items-center gap-2 rounded-xl bg-[#FF6B00] px-5 py-2.5 font-semibold text-white hover:bg-[#e85f00]"
-                                >
-                                    <Pencil size={16} />
-                                    Edit Profile
-                                </Button>
-                            )}
-                        </div>
+                            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
 
-                        <div className="mt-7 grid gap-6 sm:grid-cols-2">
-
-                            {fields.map((field) => (
-                                <div key={field.name}>
-                                    <Label className="mb-2 block text-sm font-semibold text-[#1F2937]">
-                                        {field.label}
-                                    </Label>
-
+                                {/* Full Name */}
+                                <div>
+                                    <label className="mb-2 block text-sm font-semibold text-gray-700">
+                                        Full Name
+                                    </label>
                                     <div className="relative">
-                                        <Input
-                                            name={field.name}
-                                            type={field.type || "text"}
-                                            value={profile[field.name]}
-                                            onChange={handleChange}
-                                            isReadOnly={!editMode || field.name === "email"}
-                                            placeholder={field.placeholder}
-                                            className="w-full rounded-xl border border-gray-200 bg-[#F8FAFC] px-4 py-3 pl-10 text-sm outline-none focus-within:border-[#FF6B00]"
-                                        />
-
-                                        <field.icon
-                                            size={17}
-                                            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                                        <User className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
+                                        <input
+                                            value={user.name || ""}
+                                            readOnly
+                                            className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3 pl-11 pr-4 text-sm text-gray-500 outline-none"
                                         />
                                     </div>
                                 </div>
-                            ))}
 
-                            <div>
-                                <Label className="mb-2 block text-sm font-semibold text-[#1F2937]">
-                                    Gender
-                                </Label>
+                                {/* Email */}
+                                <div>
+                                    <label className="mb-2 block text-sm font-semibold text-gray-700">
+                                        Email Address
+                                    </label>
+                                    <div className="relative">
+                                        <Mail className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
+                                        <input
+                                            value={user.email || ""}
+                                            readOnly
+                                            className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3 pl-11 pr-4 text-sm text-gray-500 outline-none"
+                                        />
+                                    </div>
+                                </div>
 
-                                <div className="relative">
-                                    <select
-                                        name="gender"
-                                        value={profile.gender}
-                                        onChange={handleChange}
-                                        disabled={!editMode}
-                                        className="w-full appearance-none rounded-xl border border-gray-200 bg-[#F8FAFC] px-4 py-3 pl-10 text-sm outline-none focus:border-[#FF6B00] disabled:opacity-70"
-                                    >
-                                        <option value="Male">Male</option>
-                                        <option value="Female">Female</option>
-                                        <option value="Other">Other</option>
-                                    </select>
+                                {/* Phone */}
+                                <div>
+                                    <label className="mb-2 block text-sm font-semibold text-gray-700">
+                                        Phone Number
+                                    </label>
+                                    <div className="relative">
+                                        <Phone className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
+                                        <input
+                                            name="phone"
+                                            value={profile.phone}
+                                            onChange={handleChange}
+                                            readOnly={!editMode}
+                                            placeholder="Enter phone number"
+                                            className={`w-full rounded-xl border border-gray-200 py-3 pl-11 pr-4 text-sm outline-none transition focus:border-[#16A34A] ${
+                                                editMode
+                                                    ? "bg-white"
+                                                    : "bg-gray-50 text-gray-500"
+                                            }`}
+                                        />
+                                    </div>
+                                </div>
 
-                                    <Venus
-                                        size={17}
-                                        className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                                    />
+                                {/* Gender */}
+                                <div>
+                                    <label className="mb-2 block text-sm font-semibold text-gray-700">
+                                        Gender
+                                    </label>
+                                    <div className="relative">
+                                        <Venus className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
+                                        <select
+                                            name="gender"
+                                            value={profile.gender}
+                                            onChange={handleChange}
+                                            disabled={!editMode}
+                                            className="w-full appearance-none rounded-xl border border-gray-200 bg-gray-50 py-3 pl-11 pr-4 text-sm outline-none focus:border-[#16A34A] disabled:text-gray-500"
+                                        >
+                                            <option value="Male">Male</option>
+                                            <option value="Female">Female</option>
+                                            <option value="Other">Other</option>
+                                            <option value="Prefer not to say">
+                                                Prefer not to say
+                                            </option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                {/* Date of Birth */}
+                                <div className="sm:col-span-2">
+                                    <label className="mb-2 block text-sm font-semibold text-gray-700">
+                                        Date of Birth
+                                    </label>
+                                    <div className="relative">
+                                        <CalendarDays className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
+                                        <input
+                                            type="date"
+                                            name="dateOfBirth"
+                                            value={profile.dateOfBirth}
+                                            onChange={handleChange}
+                                            readOnly={!editMode}
+                                            disabled={!editMode}
+                                            className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3 pl-11 pr-4 text-sm outline-none focus:border-[#16A34A] disabled:text-gray-500"
+                                        />
+                                    </div>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="my-8 border-t border-gray-100" />
+                        {/* Address Information */}
+                        <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
 
-                        <div>
-                            <h2 className="text-xl font-extrabold text-[#1F2937]">
-                                Delivery Address
-                            </h2>
+                            <div className="mb-7">
+                                <div className="flex items-center gap-3">
+                                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-50 text-[#FF6B00]">
+                                        <MapPinned size={22} />
+                                    </div>
 
-                            <p className="mt-1 text-sm text-gray-500">
-                                Where should we deliver your food?
-                            </p>
-                        </div>
+                                    <div>
+                                        <h2 className="text-xl font-bold text-[#1F2937]">
+                                            Delivery Address
+                                        </h2>
+                                        <p className="mt-1 text-sm text-gray-500">
+                                            Where should we deliver your food?
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
 
-                        <div className="mt-6 grid gap-6 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
 
-                            {[
-                                { label: "Division", name: "division", placeholder: "Enter division" },
-                                { label: "District", name: "district", placeholder: "Enter district" },
-                                { label: "Area / City", name: "area", placeholder: "Enter area or city" },
-                                { label: "Street Address", name: "street", placeholder: "House, road, street" },
-                                { label: "Postal Code", name: "postalCode", placeholder: "Enter postal code" },
-                            ].map((field) => (
-                                <div
-                                    key={field.name}
-                                    className={field.name === "street" ? "sm:col-span-2" : ""}
-                                >
-                                    <Label className="mb-2 block text-sm font-semibold text-[#1F2937]">
-                                        {field.label}
-                                    </Label>
-
-                                    <Input
-                                        name={field.name}
-                                        value={profile[field.name]}
+                                {/* Division */}
+                                <div>
+                                    <label className="mb-2 block text-sm font-semibold text-gray-700">
+                                        Division
+                                    </label>
+                                    <input
+                                        name="division"
+                                        value={profile.division}
                                         onChange={handleChange}
-                                        isReadOnly={!editMode}
-                                        placeholder={field.placeholder}
-                                        className="w-full rounded-xl border border-gray-200 bg-[#F8FAFC] px-4 py-3 text-sm outline-none focus-within:border-[#FF6B00]"
+                                        readOnly={!editMode}
+                                        placeholder="Enter division"
+                                        className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-[#16A34A] disabled:text-gray-500"
+                                        disabled={!editMode}
                                     />
                                 </div>
-                            ))}
+
+                                {/* District */}
+                                <div>
+                                    <label className="mb-2 block text-sm font-semibold text-gray-700">
+                                        District
+                                    </label>
+                                    <input
+                                        name="district"
+                                        value={profile.district}
+                                        onChange={handleChange}
+                                        readOnly={!editMode}
+                                        placeholder="Enter district"
+                                        className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-[#16A34A] disabled:text-gray-500"
+                                        disabled={!editMode}
+                                    />
+                                </div>
+
+                                {/* Area */}
+                                <div>
+                                    <label className="mb-2 block text-sm font-semibold text-gray-700">
+                                        Area / Upazila
+                                    </label>
+                                    <input
+                                        name="area"
+                                        value={profile.area}
+                                        onChange={handleChange}
+                                        readOnly={!editMode}
+                                        placeholder="Enter area"
+                                        className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-[#16A34A] disabled:text-gray-500"
+                                        disabled={!editMode}
+                                    />
+                                </div>
+
+                                {/* Postal Code */}
+                                <div>
+                                    <label className="mb-2 block text-sm font-semibold text-gray-700">
+                                        Postal Code
+                                    </label>
+                                    <input
+                                        name="postalCode"
+                                        value={profile.postalCode}
+                                        onChange={handleChange}
+                                        readOnly={!editMode}
+                                        placeholder="Enter postal code"
+                                        className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-[#16A34A] disabled:text-gray-500"
+                                        disabled={!editMode}
+                                    />
+                                </div>
+
+                                {/* Street */}
+                                <div className="sm:col-span-2">
+                                    <label className="mb-2 block text-sm font-semibold text-gray-700">
+                                        Street Address
+                                    </label>
+                                    <div className="relative">
+                                        <MapPin className="absolute left-3 top-3.5 h-5 w-5 text-gray-400" />
+                                        <textarea
+                                            name="street"
+                                            value={profile.street}
+                                            onChange={handleChange}
+                                            readOnly={!editMode}
+                                            placeholder="House number, road, street..."
+                                            rows={3}
+                                            className="w-full resize-none rounded-xl border border-gray-200 bg-gray-50 py-3 pl-11 pr-4 text-sm outline-none focus:border-[#16A34A] disabled:text-gray-500"
+                                            disabled={!editMode}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
+                        {/* Save and Cancel Buttons */}
                         {editMode && (
-                            <div className="mt-8 flex flex-wrap justify-end gap-3 border-t border-gray-100 pt-6">
-
-                                <Button
-                                    onPress={handleCancel}
-                                    isDisabled={saving}
-                                    className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-2.5 font-semibold text-gray-600"
+                            <div className="flex flex-wrap justify-end gap-3">
+                                <button
+                                    type="button"
+                                    onClick={handleCancel}
+                                    disabled={saving}
+                                    className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
                                 >
                                     <X size={17} />
                                     Cancel
-                                </Button>
+                                </button>
 
-                                <Button
-                                    onPress={handleSave}
-                                    isDisabled={saving}
-                                    className="flex items-center gap-2 rounded-xl bg-[#16A34A] px-6 py-2.5 font-semibold text-white hover:bg-green-700"
+                                <button
+                                    type="button"
+                                    onClick={handleSave}
+                                    disabled={saving}
+                                    className="flex items-center gap-2 rounded-xl bg-[#16A34A] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
                                 >
-                                    <Save size={17} />
-                                    {saving ? "Saving..." : "Save Changes"}
-                                </Button>
+                                    {saving ? (
+                                        <>
+                                            <LoaderCircle size={18} className="animate-spin" />
+                                            Saving...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Save size={18} />
+                                            Save Changes
+                                        </>
+                                    )}
+                                </button>
                             </div>
                         )}
                     </section>

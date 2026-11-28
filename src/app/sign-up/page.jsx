@@ -21,7 +21,9 @@ import {
     LockKeyhole,
     Eye,
     EyeOff,
+    MailCheck,
 } from "lucide-react";
+
 import toast from "react-hot-toast";
 import Logo from "../Images/foodly_logo.png";
 import { authClient, signUp } from "../../lib/auth-client";
@@ -33,6 +35,7 @@ export default function RegisterPage() {
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [googleLoading, setGoogleLoading] = useState(false);
+    const [verificationEmail, setVerificationEmail] = useState("");
 
     const onSubmit = async (e) => {
         e.preventDefault();
@@ -54,9 +57,15 @@ export default function RegisterPage() {
             callbackURL: "/",
         });
 
-        toast.success("Account created successfully!");
-        router.push("/");
-        router.refresh();
+        setLoading(false);
+
+        if (error) {
+            toast.error(error.message);
+            return;
+        }
+
+        setVerificationEmail(data.email);
+        toast.success("Verification email sent!");
     };
 
     const handleGoogleSignUp = async () => {
@@ -67,6 +76,62 @@ export default function RegisterPage() {
             callbackURL: "/?googleSignUp=success",
         });
     };
+
+    if (verificationEmail) {
+        return (
+            <main className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-12">
+                <div className="w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-xl sm:p-10">
+
+                    <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-orange-50">
+                        <MailCheck size={40} className="text-[#FF6B00]" />
+                    </div>
+
+                    <h1 className="mt-6 text-3xl font-extrabold text-[#1F2937]">
+                        Verify Your Email
+                    </h1>
+
+                    <p className="mt-4 leading-7 text-gray-500">
+                        Welcome to Foodly! Your account is almost ready.
+                        We've sent a verification link to:
+                    </p>
+
+                    <p className="mt-3 break-all font-bold text-[#16A34A]">
+                        {verificationEmail}
+                    </p>
+
+                    <p className="mt-5 text-sm leading-6 text-gray-500">
+                        Please check your inbox and click the verification
+                        link to activate your Foodly account.
+                    </p>
+
+                    <div className="mt-6 rounded-xl bg-orange-50 p-4 text-sm text-[#FF6B00]">
+                        <p className="font-semibold">
+                            Don't forget to check your spam folder!
+                        </p>
+                    </div>
+
+                    <Link
+                        href="/login"
+                        className="mt-7 flex w-full items-center justify-center rounded-xl bg-[#FF6B00] px-5 py-3.5 font-bold text-white transition hover:bg-[#e85f00]"
+                    >
+                        Go to Login
+                    </Link>
+
+                    <Link
+                        href="/"
+                        className="mt-5 inline-block text-sm font-medium text-gray-400 hover:text-[#16A34A]"
+                    >
+                        Back to Homepage
+                    </Link>
+
+                    <p className="mt-8 text-sm font-semibold text-[#16A34A]">
+                        Foodly • Eat Good • Live Happy
+                    </p>
+
+                </div>
+            </main>
+        );
+    }
 
     return (
         <main className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-12">
