@@ -101,14 +101,15 @@ export default function LoginPage() {
                 <div className="flex items-center justify-center p-6 sm:p-10 lg:p-14">
                     <div className="w-full max-w-md">
 
-                        <Link href="/" className="mb-10 flex items-center gap-2 lg:hidden">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FF6B00] text-white">
-                                <Utensils size={22} />
+                        <Link href="/" className="relative flex items-center gap-3">
+                            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-[#FF6B00]">
+                                <Image
+                                    src={Logo}
+                                    alt="Foodly Logo"
+                                    width={800}
+                                    height={500}
+                                />
                             </div>
-
-                            <span className="text-2xl font-extrabold text-[#1F2937]">
-                                Foodly<span className="text-[#FF6B00]">.</span>
-                            </span>
                         </Link>
 
                         <div>
