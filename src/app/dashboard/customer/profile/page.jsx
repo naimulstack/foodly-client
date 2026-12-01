@@ -1,11 +1,16 @@
-import React from 'react';
+import PageHeader from "../../components/PageHeader";
+import ProfileView from "../../../components/ProfileView";
 
-const CustomerprofilePage = () => {
+export default function CustomerProfilePage() {
     return (
         <div>
-            <h1>Customer profile Page</h1>
+            <PageHeader
+                eyebrow="Account"
+                title="My Profile"
+                description="Manage your personal information and delivery address."
+            />
+
+            <ProfileView embedded />
         </div>
     );
-};
-
-export default CustomerprofilePage;
+}
