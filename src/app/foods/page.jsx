@@ -16,6 +16,7 @@ import {
     Check,
 } from "lucide-react";
 import { useCart } from "../../app/context/CartContext";
+import Navbar from "../components/navbar";
 
 export default function FoodsPage() {
     const [foods, setFoods] = useState([]);
@@ -76,7 +77,7 @@ export default function FoodsPage() {
 
     return (
         <main className="min-h-screen bg-[#F8FAFC]">
-
+            <Navbar />
             {/* Hero */}
             <section className="bg-gradient-to-r from-[#16A34A] to-[#15803D] px-4 py-16 text-white">
                 <div className="mx-auto max-w-7xl">

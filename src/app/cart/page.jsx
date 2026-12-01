@@ -15,6 +15,7 @@ import {
     Tag,
 } from "lucide-react";
 import { useCart } from "../context/CartContext";
+import Navbar from "../components/navbar";
 
 export default function CartPage() {
     const {
@@ -31,6 +32,7 @@ export default function CartPage() {
 
     return (
         <main className="min-h-screen bg-[#F8FAFC]">
+            <Navbar />
 
             {/* Hero */}
             <section className="bg-gradient-to-r from-[#16A34A] to-[#15803D] px-4 py-12 text-white">

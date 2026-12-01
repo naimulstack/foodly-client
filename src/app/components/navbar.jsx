@@ -59,6 +59,21 @@ export default function Navbar() {
     </div>
   );
 
+  const handleDashboard = () => {
+    const role = user?.role?.toLowerCase();
+
+    if (role === "customer") {
+      router.push("/dashboard/customer");
+    } else if (role === "admin") {
+      router.push("/dashboard/admin");
+    } else if (role === "vendor") {
+      router.push("/dashboard/restaurantowner");
+    }
+
+    setProfileOpen(false);
+    setIsOpen(false);
+  };
+
   return (
     <nav className="sticky top-0 z-50 border-b border-gray-100 bg-white">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
@@ -169,6 +184,15 @@ export default function Navbar() {
                     </div>
 
                     <div className="p-2">
+
+                      <button
+                        onClick={handleDashboard}
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-gray-700 hover:bg-green-50"
+                      >
+                        <Package size={18} />
+                        Dashboard
+                      </button>
+
                       <Link
                         href="/profile"
                         className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-gray-700 transition hover:bg-green-50 hover:text-green-700"
@@ -177,13 +201,6 @@ export default function Navbar() {
                         My Profile
                       </Link>
 
-                      <Link
-                        href="/orders"
-                        className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-gray-700 transition hover:bg-green-50 hover:text-green-700"
-                      >
-                        <Package size={18} />
-                        My Orders
-                      </Link>
 
                       <div className="my-1 border-t border-gray-100" />
 
@@ -327,6 +344,15 @@ export default function Navbar() {
 
                   {profileOpen && (
                     <div className="mt-4 flex flex-col gap-1 pl-3">
+
+                      <button
+                        onClick={handleDashboard}
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-gray-700 hover:bg-green-50"
+                      >
+                        <Package size={18} />
+                        Dashboard
+                      </button>
+
                       <Link
                         href="/profile"
                         onClick={() => setIsOpen(false)}
@@ -334,15 +360,6 @@ export default function Navbar() {
                       >
                         <UserRound size={18} />
                         My Profile
-                      </Link>
-
-                      <Link
-                        href="/orders"
-                        onClick={() => setIsOpen(false)}
-                        className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-gray-700 hover:bg-green-50"
-                      >
-                        <Package size={18} />
-                        My Orders
                       </Link>
 
                       <button

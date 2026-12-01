@@ -1,7 +1,6 @@
 import { Outfit } from "next/font/google";
 import "./globals.css";
-import Navbar from "./components/navbar";
-import Footer from "./components/footer";
+import SiteChrome from "./components/SiteChrome";
 import { Toaster } from "react-hot-toast";
 import AuthToast from "./components/AuthToast";
 import CartProvider from "./context/CartContext";
@@ -22,12 +21,10 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${outfit.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
-         <CartProvider>
+        <CartProvider>
         <AuthToast />
         <Toaster position="top-center" />
-        <Navbar />
-        {children}
-        <Footer />
+        <SiteChrome>{children}</SiteChrome>
         </CartProvider>
       </body>
     </html>

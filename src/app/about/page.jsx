@@ -15,6 +15,8 @@ import {
     ChefHat,
     Store,
 } from "lucide-react";
+import Navbar from "../components/navbar";
+
 
 const features = [
     {
@@ -69,7 +71,9 @@ const steps = [
 
 export default function AboutPage() {
     return (
+
         <main className="overflow-hidden bg-white">
+            <Navbar />
             {/* Hero Section */}
             <section className="bg-[#FFF7F0] px-4 py-16 sm:px-6 lg:py-24">
                 <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-2">

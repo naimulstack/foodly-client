@@ -12,6 +12,7 @@ import {
     Headset,
     CheckCircle,
 } from "lucide-react";
+import Navbar from "../components/navbar";
 
 const contactInfo = [
     {
@@ -91,6 +92,8 @@ export default function ContactPage() {
 
     return (
         <main className="bg-[#F8FAFC]">
+            <Navbar />
+
             {/* Hero Section */}
             <section className="bg-[#FFF7F0] px-4 py-16 text-center sm:px-6 lg:py-20">
                 <span className="rounded-full bg-orange-100 px-4 py-2 text-sm font-bold tracking-wide text-[#FF6B00]">

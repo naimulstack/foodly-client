@@ -20,6 +20,7 @@ import {
   Utensils,
   MessageSquare,
 } from "lucide-react";
+import Navbar from "../../components/navbar";
 
 export default function RestaurantDetails() {
   const { id } = useParams();
@@ -84,7 +85,7 @@ export default function RestaurantDetails() {
 
   return (
     <main className="min-h-screen bg-[#F8FAFC] pb-16">
-
+      <Navbar />
       {loading ? (
         <div className="flex min-h-[70vh] items-center justify-center">
           <p className="text-lg font-semibold text-gray-500">
@@ -219,11 +220,10 @@ export default function RestaurantDetails() {
             </div>
 
             <span
-              className={`rounded-full px-4 py-2 text-sm font-semibold ${
-                restaurant.isOpen
+              className={`rounded-full px-4 py-2 text-sm font-semibold ${restaurant.isOpen
                   ? "bg-green-100 text-green-700"
                   : "bg-red-100 text-red-600"
-              }`}
+                }`}
             >
               {restaurant.isOpen ? "Open Now" : "Closed"}
             </span>
@@ -266,11 +266,10 @@ export default function RestaurantDetails() {
                 <button
                   key={category}
                   onClick={() => setSelectedCategory(category)}
-                  className={`shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold transition ${
-                    selectedCategory === category
+                  className={`shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold transition ${selectedCategory === category
                       ? "bg-[#FF6B00] text-white"
                       : "border border-gray-200 bg-white text-gray-600 hover:border-[#FF6B00] hover:text-[#FF6B00]"
-                  }`}
+                    }`}
                 >
                   {category}
                 </button>
@@ -356,11 +355,10 @@ export default function RestaurantDetails() {
                     />
 
                     <span
-                      className={`absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-semibold ${
-                        food.isAvailable
+                      className={`absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-semibold ${food.isAvailable
                           ? "bg-green-100 text-green-700"
                           : "bg-red-100 text-red-600"
-                      }`}
+                        }`}
                     >
                       {food.isAvailable ? "Available" : "Sold Out"}
                     </span>

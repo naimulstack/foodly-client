@@ -14,6 +14,7 @@ import {
     SlidersHorizontal,
     Store,
 } from "lucide-react";
+import Navbar from "../components/navbar";
 
 export default function RestaurantsPage() {
     const [restaurants, setRestaurants] = useState([]);
@@ -67,6 +68,7 @@ export default function RestaurantsPage() {
 
     return (
         <main className="min-h-screen bg-[#F8FAFC]">
+            <Navbar />
 
             {/* Hero Section */}
             <section className="bg-gradient-to-br from-green-50 via-white to-orange-50 px-4 py-16 sm:px-6 lg:px-10">
@@ -176,11 +178,10 @@ export default function RestaurantsPage() {
                             <button
                                 key={category}
                                 onClick={() => setSelectedCategory(category)}
-                                className={`shrink-0 rounded-full px-6 py-3 text-sm font-semibold ${
-                                    selectedCategory === category
+                                className={`shrink-0 rounded-full px-6 py-3 text-sm font-semibold ${selectedCategory === category
                                         ? "bg-[#16A34A] text-white"
                                         : "border border-gray-200 bg-white text-gray-600 hover:text-[#16A34A]"
-                                }`}
+                                    }`}
                             >
                                 {category}
                             </button>
@@ -235,11 +236,10 @@ export default function RestaurantsPage() {
                                     />
 
                                     <span
-                                        className={`absolute left-4 top-4 rounded-full px-3 py-1.5 text-xs font-bold ${
-                                            restaurant.isOpen
+                                        className={`absolute left-4 top-4 rounded-full px-3 py-1.5 text-xs font-bold ${restaurant.isOpen
                                                 ? "bg-green-100 text-green-700"
                                                 : "bg-red-100 text-red-600"
-                                        }`}
+                                            }`}
                                     >
                                         {restaurant.isOpen ? "Open Now" : "Closed"}
                                     </span>
